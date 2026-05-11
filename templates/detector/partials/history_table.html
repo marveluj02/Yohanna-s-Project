@@ -1,0 +1,86 @@
+{% load detector_extras %}
+<div id="history-table">
+  {% if records %}
+    <div class="overflow-x-auto">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>URL</th>
+            <th class="w-[120px]">Verdict</th>
+            <th class="w-[110px] text-right">Risk score</th>
+            <th class="w-[110px] text-right">Human risk</th>
+            <th class="w-[170px]">Date</th>
+            <th class="w-[44px]"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in records %}
+            <tr class="row-link" onclick="window.location='{% url 'detector:history_detail' r.pk %}'">
+              <td>
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="text-subtle flex-none">
+                    {% include "detector/partials/icon.html" with name="link" class="h-3.5 w-3.5" %}
+                  </span>
+                  <span class="font-mono-tabular truncate max-w-[420px]" style="color: var(--fg);">{{ r.url }}</span>
+                  {% if r.brand_match %}
+                    <span class="badge badge--danger flex-none">imitates {{ r.brand_match.brand }}</span>
+                  {% endif %}
+                </div>
+              </td>
+              <td>
+                <span class="{{ r.risk_level|risk_badge_class }}">
+                  <span class="badge__dot"></span>
+                  {{ r.risk_level|risk_label }}
+                </span>
+              </td>
+              <td class="text-right font-mono-tabular">{{ r.risk_score }}</td>
+              <td class="text-right font-mono-tabular text-muted">{{ r.human_risk_score }}</td>
+              <td class="text-muted">{{ r.created_at|date:"M j, Y · H:i" }}</td>
+              <td class="text-subtle">
+                {% include "detector/partials/icon.html" with name="chevron-right" class="h-4 w-4" %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if page_obj.paginator.num_pages > 1 %}
+      <div class="flex items-center justify-between px-5 py-3 border-t text-[12px] text-muted" style="border-color: var(--border);">
+        <div>
+          Showing <span class="font-medium" style="color: var(--fg);">{{ page_obj.start_index }}</span>–<span class="font-medium" style="color: var(--fg);">{{ page_obj.end_index }}</span>
+          of <span class="font-medium" style="color: var(--fg);">{{ page_obj.paginator.count }}</span>
+        </div>
+        <div class="flex items-center gap-1">
+          {% if page_obj.has_previous %}
+            <a href="?{% query_replace request page=page_obj.previous_page_number %}" class="btn btn--ghost btn--sm">
+              {% include "detector/partials/icon.html" with name="chevron-left" class="h-3 w-3" %}
+              Previous
+            </a>
+          {% endif %}
+          <span class="text-subtle px-2">Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+          {% if page_obj.has_next %}
+            <a href="?{% query_replace request page=page_obj.next_page_number %}" class="btn btn--ghost btn--sm">
+              Next
+              {% include "detector/partials/icon.html" with name="chevron-right" class="h-3 w-3" %}
+            </a>
+          {% endif %}
+        </div>
+      </div>
+    {% endif %}
+  {% else %}
+    <div class="px-6 py-16 text-center">
+      <div class="inline-flex h-9 w-9 items-center justify-center rounded-lg" style="background: var(--bg-subtle); color: var(--fg-subtle);">
+        {% include "detector/partials/icon.html" with name="list-bullet" class="h-4 w-4" %}
+      </div>
+      <h3 class="mt-3 heading-section">No matching scans</h3>
+      <p class="mt-1 text-[12.5px] text-muted">
+        {% if query or active_filter != 'all' %}
+          Clear the search or filter to see all scans.
+        {% else %}
+          Run a URL through the scanner to populate this list.
+        {% endif %}
+      </p>
+    </div>
+  {% endif %}
+</div>

@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% load detector_extras %}
+
+{% block title %}Analytics{% endblock %}
+{% block page_title %}Analytics{% endblock %}
+{% block page_subtitle %}Aggregated trends across every URL the scanner has analyzed.{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+
+  <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <div class="card p-4">
+      <div class="kpi-label">Total scans</div>
+      <div class="kpi-value mt-1 font-mono-tabular">{{ snapshot.total_scans }}</div>
+      <div class="mt-1 text-[11.5px] text-subtle">{{ snapshot.last_seven_days }} in the last 7 days</div>
+    </div>
+    <div class="card p-4">
+      <div class="kpi-label">Safe</div>
+      <div class="kpi-value mt-1 font-mono-tabular">{{ snapshot.safe_count }}</div>
+      <div class="mt-1 text-[11.5px] text-subtle">{{ snapshot.safe_rate|round1 }}% of all scans</div>
+    </div>
+    <div class="card p-4">
+      <div class="kpi-label">Suspicious</div>
+      <div class="kpi-value mt-1 font-mono-tabular">{{ snapshot.suspicious_count }}</div>
+      <div class="mt-1 text-[11.5px] text-subtle">Borderline verdicts</div>
+    </div>
+    <div class="card p-4">
+      <div class="kpi-label">Phishing</div>
+      <div class="kpi-value mt-1 font-mono-tabular">{{ snapshot.phishing_count }}</div>
+      <div class="mt-1 text-[11.5px] text-subtle">{{ snapshot.phishing_rate|round1 }}% of all scans</div>
+    </div>
+  </section>
+
+  <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+    <div class="card lg:col-span-2 overflow-hidden">
+      <div class="px-5 py-4 border-b flex items-center justify-between" style="border-color: var(--border);">
+        <div>
+          <h2 class="heading-section">Scans over time</h2>
+          <p class="text-[12px] text-muted">Last 14 days, grouped by verdict.</p>
+        </div>
+        <span class="badge badge--neutral">14d</span>
+      </div>
+      <div class="px-5 py-5">
+        <div class="chart-h-md"><canvas id="scans-timeseries"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card overflow-hidden">
+      <div class="px-5 py-4 border-b" style="border-color: var(--border);">
+        <h2 class="heading-section">Risk distribution</h2>
+        <p class="text-[12px] text-muted">Share of each verdict.</p>
+      </div>
+      <div class="px-5 py-5">
+        <div class="chart-h-md"><canvas id="risk-distribution"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script id="timeseries-data" type="application/json">{{ timeseries_json|safe }}</script>
+<script id="distribution-data" type="application/json">{{ distribution_json|safe }}</script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    if (typeof Chart === 'undefined') return;
+
+    const isDark = document.documentElement.classList.contains('dark');
+    const tickColor = isDark ? '#9aa0aa' : '#5b616e';
+    const gridColor = isDark ? 'rgba(154,160,170,0.10)' : 'rgba(91,97,110,0.10)';
+
+    Chart.defaults.font.family = "Inter, ui-sans-serif, system-ui, sans-serif";
+    Chart.defaults.font.size = 11.5;
+    Chart.defaults.color = tickColor;
+
+    const timeseries = JSON.parse(document.getElementById('timeseries-data').textContent);
+    const labels = timeseries.map(p => {
+      const d = new Date(p.date + 'T00:00:00');
+      return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    });
+
+    new Chart(document.getElementById('scans-timeseries'), {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          { label: 'Safe',       data: timeseries.map(p => p.safe),
+            borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.08)',
+            tension: 0.32, borderWidth: 1.8, pointRadius: 0, fill: true },
+          { label: 'Suspicious', data: timeseries.map(p => p.suspicious),
+            borderColor: '#f59e0b', backgroundColor: 'rgba(245,158,11,0.08)',
+            tension: 0.32, borderWidth: 1.8, pointRadius: 0, fill: true },
+          { label: 'Phishing',   data: timeseries.map(p => p.phishing),
+            borderColor: '#ef4444', backgroundColor: 'rgba(239,68,68,0.08)',
+            tension: 0.32, borderWidth: 1.8, pointRadius: 0, fill: true },
+        ]
+      },
+      options: {
+        maintainAspectRatio: false, responsive: true,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { position: 'bottom', labels: { boxWidth: 8, boxHeight: 8, usePointStyle: true, pointStyle: 'circle', padding: 14 } },
+          tooltip: { backgroundColor: '#0e0f12', titleColor: '#fff', bodyColor: '#e5e7eb', padding: 10, cornerRadius: 8, displayColors: true, boxPadding: 4 },
+        },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: tickColor } },
+          y: { beginAtZero: true, grid: { color: gridColor, drawTicks: false }, border: { display: false }, ticks: { color: tickColor, precision: 0 } },
+        },
+      },
+    });
+
+    const distribution = JSON.parse(document.getElementById('distribution-data').textContent);
+    new Chart(document.getElementById('risk-distribution'), {
+      type: 'doughnut',
+      data: {
+        labels: distribution.map(d => d.label),
+        datasets: [{
+          data: distribution.map(d => d.value),
+          backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],
+          borderColor: isDark ? '#0f1115' : '#ffffff', borderWidth: 2,
+        }],
+      },
+      options: {
+        maintainAspectRatio: false, responsive: true, cutout: '70%',
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 8, boxHeight: 8, usePointStyle: true, pointStyle: 'circle', padding: 14 } } },
+      },
+    });
+  });
+</script>
+{% endblock %}

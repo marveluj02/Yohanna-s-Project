@@ -1,0 +1,55 @@
+{
+  "feature_names": [
+    "url_length",
+    "hostname_length",
+    "path_length",
+    "num_dots",
+    "num_hyphens",
+    "num_at",
+    "num_question_marks",
+    "num_equals",
+    "num_digits",
+    "num_subdomains",
+    "has_ip",
+    "uses_https",
+    "uses_shortener",
+    "has_suspicious_tld",
+    "has_suspicious_keyword",
+    "has_port",
+    "has_double_slash_in_path",
+    "digit_letter_ratio"
+  ],
+  "feature_importances": {
+    "uses_https": 0.3213,
+    "has_suspicious_keyword": 0.2035,
+    "has_suspicious_tld": 0.1881,
+    "num_hyphens": 0.0708,
+    "hostname_length": 0.0646,
+    "url_length": 0.05,
+    "num_digits": 0.0289,
+    "digit_letter_ratio": 0.0189,
+    "num_subdomains": 0.0154,
+    "path_length": 0.0104,
+    "has_ip": 0.0097,
+    "num_equals": 0.0072,
+    "num_dots": 0.0043,
+    "num_question_marks": 0.0037,
+    "has_double_slash_in_path": 0.0017,
+    "has_port": 0.0008,
+    "num_at": 0.0007,
+    "uses_shortener": 0.0
+  },
+  "metrics": {
+    "random_forest": {
+      "accuracy": 1.0,
+      "f1": 1.0
+    },
+    "logistic_regression": {
+      "accuracy": 1.0,
+      "f1": 1.0
+    }
+  },
+  "samples": 448,
+  "phishing_ratio": 0.5,
+  "default_model": "random_forest"
+}

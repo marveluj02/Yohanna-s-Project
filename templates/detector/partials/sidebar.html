@@ -1,0 +1,47 @@
+{% load detector_extras %}
+<aside class="app-sidebar hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-60 lg:flex-col">
+  <div class="flex h-14 items-center gap-2.5 px-5 border-b" style="border-color: var(--border);">
+    <span class="brand-mark">
+      {% include "detector/partials/icon.html" with name="shield-check" class="h-3.5 w-3.5" %}
+    </span>
+    <div class="leading-tight">
+      <div class="text-[13px] font-semibold tracking-tight">SafeLink</div>
+      <div class="text-[10.5px] text-subtle">Phishing detection</div>
+    </div>
+  </div>
+
+  <nav class="flex-1 px-3 py-4 space-y-0.5">
+    <div class="nav-section pt-1">Dashboard</div>
+
+    <a href="{% url 'detector:scanner' %}" class="nav-item {% if active_tab == 'scanner' %}is-active{% endif %}">
+      {% include "detector/partials/icon.html" with name="shield" class="h-4 w-4" %}
+      <span>URL Scanner</span>
+    </a>
+    <a href="{% url 'detector:analytics' %}" class="nav-item {% if active_tab == 'analytics' %}is-active{% endif %}">
+      {% include "detector/partials/icon.html" with name="chart-bar" class="h-4 w-4" %}
+      <span>Analytics</span>
+    </a>
+    <a href="{% url 'detector:history' %}" class="nav-item {% if active_tab == 'history' %}is-active{% endif %}">
+      {% include "detector/partials/icon.html" with name="clock" class="h-4 w-4" %}
+      <span>Scan History</span>
+    </a>
+    <a href="{% url 'detector:insights' %}" class="nav-item {% if active_tab == 'insights' %}is-active{% endif %}">
+      {% include "detector/partials/icon.html" with name="cpu" class="h-4 w-4" %}
+      <span>Model Insights</span>
+    </a>
+
+    <div class="nav-section pt-5">Workspace</div>
+    <a href="{% url 'detector:settings' %}" class="nav-item {% if active_tab == 'settings' %}is-active{% endif %}">
+      {% include "detector/partials/icon.html" with name="settings" class="h-4 w-4" %}
+      <span>Settings</span>
+    </a>
+  </nav>
+
+  <div class="px-4 py-3 border-t" style="border-color: var(--border);">
+    <div class="flex items-center gap-2 text-[11.5px] text-muted">
+      <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+      <span class="font-medium">Model online</span>
+      <span class="text-subtle ml-auto">{{ preferences.model_name|model_label }}</span>
+    </div>
+  </div>
+</aside>

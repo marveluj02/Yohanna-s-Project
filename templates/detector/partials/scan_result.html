@@ -1,0 +1,203 @@
+{% load detector_extras %}
+<div class="space-y-5 fade-in">
+
+  {# ---------- Verdict header ---------- #}
+  <section class="card overflow-hidden">
+    <div class="flex items-start gap-4 px-5 py-5">
+      <div class="flex h-9 w-9 flex-none items-center justify-center rounded-lg
+                  {% if result.risk_level == 'safe' %}text-emerald-700 bg-emerald-50 dark:bg-emerald-500/10 dark:text-emerald-400
+                  {% elif result.risk_level == 'suspicious' %}text-amber-700 bg-amber-50 dark:bg-amber-500/10 dark:text-amber-400
+                  {% else %}text-rose-700 bg-rose-50 dark:bg-rose-500/10 dark:text-rose-400{% endif %}">
+        {% include "detector/partials/icon.html" with name=result.risk_level|risk_icon class="h-4 w-4" %}
+      </div>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center gap-2">
+          <h3 class="heading-section">{{ result.risk_level|risk_label }}</h3>
+          <span class="{{ result.risk_level|risk_badge_class }}">
+            <span class="badge__dot"></span>
+            {% if result.risk_level == 'safe' %}Low risk{% elif result.risk_level == 'suspicious' %}Medium risk{% else %}High risk{% endif %}
+          </span>
+          <span class="badge badge--neutral">{{ result.confidence_pct }}% confident</span>
+        </div>
+        <div class="mt-1 text-[12px] font-mono-tabular text-muted break-all">{{ result.url }}</div>
+      </div>
+      <a href="{% url 'detector:history_detail' record.pk %}" class="hidden sm:inline-flex btn btn--ghost btn--sm">
+        Full report
+        {% include "detector/partials/icon.html" with name="arrow-right" class="h-3 w-3" %}
+      </a>
+    </div>
+  </section>
+
+  {# ---------- Brand impersonation banner ---------- #}
+  {% if result.brand_match %}
+    <section class="card overflow-hidden" style="border-color: var(--danger-border); background: var(--danger-bg);">
+      <div class="px-5 py-4">
+        <div class="flex items-start gap-3">
+          <div class="flex h-7 w-7 flex-none items-center justify-center rounded-md text-rose-700 dark:text-rose-300" style="background: rgba(255,255,255,0.5);">
+            {% include "detector/partials/icon.html" with name="exclamation-triangle" class="h-4 w-4" %}
+          </div>
+          <div class="min-w-0">
+            <div class="text-[13px] font-semibold" style="color: var(--danger);">
+              This URL may be impersonating {{ result.brand_match.brand }}
+            </div>
+            <div class="text-[12.5px] mt-0.5" style="color: var(--danger);">
+              {{ result.brand_match.reason }}
+            </div>
+          </div>
+          <span class="ml-auto badge badge--danger flex-none">
+            {{ result.brand_match.similarity_pct }}% similar · {{ result.brand_match.confidence }}
+          </span>
+        </div>
+
+        <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="rounded-lg border px-3 py-2.5" style="border-color: var(--border); background: var(--bg-elev);">
+            <div class="text-[11px] uppercase tracking-wide text-subtle">This URL</div>
+            <div class="mt-1 flex flex-wrap items-center gap-0.5">
+              {% for c in result.brand_match.diff %}
+                {% if c.role != "missing" %}
+                  <span class="diffchar diffchar--{{ c.role }}">{{ c.char }}</span>
+                {% endif %}
+              {% endfor %}
+            </div>
+            <div class="mt-1 text-[11.5px] text-muted font-mono-tabular">{{ result.brand_match.input_domain }}</div>
+          </div>
+          <div class="rounded-lg border px-3 py-2.5" style="border-color: var(--border); background: var(--bg-elev);">
+            <div class="text-[11px] uppercase tracking-wide text-subtle">{{ result.brand_match.brand }}</div>
+            <div class="mt-1 flex flex-wrap items-center gap-0.5">
+              {% for c in result.brand_match.diff %}
+                {% if c.role != "extra" %}
+                  <span class="diffchar diffchar--{% if c.role == 'diff' or c.role == 'missing' %}missing{% else %}match{% endif %}">{{ c.char }}</span>
+                {% endif %}
+              {% endfor %}
+            </div>
+            <div class="mt-1 text-[11.5px] text-muted font-mono-tabular">{{ result.brand_match.canonical_domain }}</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  {% endif %}
+
+  {# ---------- Twin score cards ---------- #}
+  <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div class="card p-5">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="flex h-6 w-6 items-center justify-center rounded-md text-muted" style="background: var(--bg-subtle);">
+            {% include "detector/partials/icon.html" with name="cpu" class="h-3.5 w-3.5" %}
+          </span>
+          <span class="text-[12px] font-medium text-muted">Technical Risk</span>
+        </div>
+        <span class="text-[10.5px] uppercase tracking-wide text-subtle">ML model</span>
+      </div>
+      <div class="mt-3 flex items-baseline gap-1.5">
+        <span class="kpi-value font-mono-tabular">{{ result.technical_risk_score }}</span>
+        <span class="text-sm text-subtle">/ 100</span>
+      </div>
+      <div class="mt-3 h-1.5 rounded-full overflow-hidden" style="background: var(--bg-subtle);">
+        <div class="h-full rounded-full" style="width: {{ result.technical_risk_score }}%; background: {% if result.risk_level == 'safe' %}var(--safe){% elif result.risk_level == 'suspicious' %}var(--warn){% else %}var(--danger){% endif %};"></div>
+      </div>
+      <p class="mt-3 text-[12px] text-muted">
+        Probability that this URL is phishing, derived from {{ result.model_name|model_label }}'s structural features.
+      </p>
+    </div>
+
+    <div class="card p-5">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="flex h-6 w-6 items-center justify-center rounded-md text-muted" style="background: var(--bg-subtle);">
+            {% include "detector/partials/icon.html" with name="user-shield" class="h-3.5 w-3.5" %}
+          </span>
+          <span class="text-[12px] font-medium text-muted">Human Risk</span>
+        </div>
+        <span class="text-[10.5px] uppercase tracking-wide text-subtle">Behavioral</span>
+      </div>
+      <div class="mt-3 flex items-baseline gap-1.5">
+        <span class="kpi-value font-mono-tabular">{{ result.human_risk_score }}</span>
+        <span class="text-sm text-subtle">/ 100</span>
+      </div>
+      <div class="mt-3 h-1.5 rounded-full overflow-hidden" style="background: var(--bg-subtle);">
+        <div class="h-full rounded-full" style="width: {{ result.human_risk_score }}%; background: {% if result.human_risk_level == 'low' %}var(--safe){% elif result.human_risk_level == 'elevated' %}var(--warn){% else %}var(--danger){% endif %};"></div>
+      </div>
+      <p class="mt-3 text-[12px] text-muted">{{ result.human_risk_summary }}</p>
+
+      {% if result.human_risk_signals %}
+        <div class="mt-3 flex flex-wrap gap-1.5">
+          {% for sig in result.human_risk_signals %}
+            <span class="badge {% if sig.severity == 'high' %}badge--danger{% elif sig.severity == 'medium' %}badge--warn{% else %}badge--neutral{% endif %}">
+              {{ sig.label }}
+            </span>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  {# ---------- Trust breakdown panel ---------- #}
+  <section class="card overflow-hidden">
+    <div class="px-5 py-4 flex items-center justify-between border-b" style="border-color: var(--border);">
+      <div>
+        <h3 class="heading-section">Trust breakdown</h3>
+        <p class="text-[12px] text-muted">Structured analysis across four trust dimensions.</p>
+      </div>
+      <span class="pill pill--{{ result.trust_breakdown.overall_status }}">
+        Overall · {{ result.trust_breakdown.overall_status }}
+      </span>
+    </div>
+    <ul>
+      {% for cat in result.trust_breakdown.categories %}
+        <li class="px-5 py-4 {% if not forloop.last %}border-b{% endif %}" style="border-color: var(--border);">
+          <div class="flex items-center justify-between gap-4">
+            <div class="min-w-0 flex items-center gap-3">
+              <span class="flex h-6 w-6 flex-none items-center justify-center rounded-md text-muted" style="background: var(--bg-subtle);">
+                {% include "detector/partials/icon.html" with name=cat.key|trust_icon class="h-3.5 w-3.5" %}
+              </span>
+              <div class="min-w-0">
+                <div class="text-[13px] font-medium">{{ cat.label }}</div>
+                <div class="text-[12px] text-muted">{{ cat.summary }}</div>
+              </div>
+            </div>
+            <span class="pill pill--{{ cat.status }}">{{ cat.status }}</span>
+          </div>
+          {% if cat.details %}
+            <ul class="mt-3 ml-9 space-y-1.5">
+              {% for d in cat.details %}
+                <li class="flex items-start gap-2 text-[12.5px] text-muted">
+                  <span class="mt-1.5 h-1 w-1 rounded-full flex-none" style="background: var(--fg-subtle);"></span>
+                  <span>{{ d }}</span>
+                </li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  {# ---------- Key reasons ---------- #}
+  <section class="card overflow-hidden">
+    <div class="px-5 py-4 flex items-center gap-2 border-b" style="border-color: var(--border);">
+      {% include "detector/partials/icon.html" with name="lightbulb" class="h-4 w-4 text-subtle" %}
+      <h3 class="heading-section">Key reasons</h3>
+    </div>
+    <ul>
+      {% for reason in result.reasons %}
+        <li class="px-5 py-3 flex items-start gap-3 {% if not forloop.last %}border-b{% endif %}" style="border-color: var(--border);">
+          <span class="{{ reason.severity|severity_dot_class }}"></span>
+          <div class="min-w-0 flex-1">
+            <div class="text-[13px] font-medium">{{ reason.label }}</div>
+            <div class="text-[12px] text-muted">{{ reason.detail }}</div>
+          </div>
+          <span class="text-[10.5px] uppercase tracking-wide text-subtle">{{ reason.severity }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+    <div class="px-5 py-3 border-t flex items-center text-[11.5px] text-subtle gap-x-4 gap-y-1 flex-wrap" style="border-color: var(--border); background: var(--bg-subtle);">
+      <span>Model: <span class="text-muted">{{ result.model_name|model_label }}</span></span>
+      <span>Sensitivity: <span class="text-muted">{{ result.sensitivity|capfirst }}</span></span>
+      <a href="{% url 'detector:history_detail' record.pk %}" class="ml-auto text-[12px] font-medium" style="color: var(--accent);">
+        View full report →
+      </a>
+    </div>
+  </section>
+
+</div>

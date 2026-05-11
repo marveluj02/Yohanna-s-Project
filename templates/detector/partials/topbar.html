@@ -1,0 +1,14 @@
+<header class="app-topbar sticky top-0 z-20 h-14">
+  <div class="mx-auto flex h-full max-w-6xl items-center justify-between px-6 lg:px-8">
+    <div class="min-w-0">
+      <h1 class="heading-page truncate">{% block page_title %}{% endblock %}</h1>
+      <p class="text-[12px] text-subtle truncate -mt-px">{% block page_subtitle %}{% endblock %}</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <span class="badge badge--neutral">
+        <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+        Detector ready
+      </span>
+    </div>
+  </div>
+</header>

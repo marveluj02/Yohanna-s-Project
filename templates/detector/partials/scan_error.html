@@ -1,0 +1,11 @@
+<section class="card border-rose-200 dark:!border-rose-500/30 fade-in">
+  <div class="px-5 py-4 flex items-start gap-3">
+    <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400">
+      {% include "detector/partials/icon.html" with name="exclamation-triangle" class="!w-5 !h-5" %}
+    </div>
+    <div class="min-w-0">
+      <h3 class="text-sm font-semibold text-ink-900 dark:text-ink-100">Could not analyze URL</h3>
+      <p class="mt-1 text-[13px] text-ink-500">{{ message }}</p>
+    </div>
+  </div>
+</section>

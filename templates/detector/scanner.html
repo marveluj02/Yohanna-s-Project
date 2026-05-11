@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load detector_extras %}
+
+{% block title %}URL Scanner{% endblock %}
+{% block page_title %}URL Scanner{% endblock %}
+{% block page_subtitle %}Three-layer analysis: machine-learning model, behavioral signals, and brand impersonation.{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+  <section class="card">
+    <div class="px-5 py-4 flex items-center justify-between gap-4 border-b" style="border-color: var(--border);">
+      <div class="min-w-0">
+        <h2 class="heading-section">Analyze a URL</h2>
+        <p class="text-[12px] text-muted">Paste any link. Nothing is fetched — only the URL string is analyzed.</p>
+      </div>
+      <div class="hidden sm:flex items-center gap-2">
+        <span class="badge badge--neutral">{{ preferences.model_name|model_label }}</span>
+        <span class="badge badge--neutral">{{ preferences.sensitivity|capfirst }} sensitivity</span>
+      </div>
+    </div>
+
+    <form
+      class="px-5 py-5"
+      hx-post="{% url 'detector:scan' %}"
+      hx-target="#scan-result"
+      hx-swap="innerHTML"
+      hx-disabled-elt="button[type=submit]"
+      autocomplete="off"
+    >
+      {% csrf_token %}
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div class="relative flex-1">
+          <span class="input-icon-leading">
+            {% include "detector/partials/icon.html" with name="link" class="h-3.5 w-3.5" %}
+          </span>
+          <input
+            id="id_url"
+            type="text"
+            name="url"
+            required
+            class="input input--lg pl-9 font-mono-tabular"
+            placeholder="https://example.com/login"
+            spellcheck="false"
+            autocorrect="off"
+            autocapitalize="off"
+          />
+        </div>
+        <button type="submit" class="btn btn--primary btn--lg">
+          <span class="submit-label inline-flex items-center gap-2">
+            {% include "detector/partials/icon.html" with name="magnifying-glass" class="h-4 w-4" %}
+            Analyze URL
+          </span>
+          <span class="htmx-indicator inline-flex items-center gap-2">
+            <span class="spinner"></span> Analyzing
+          </span>
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <div id="scan-result">
+    {% include "detector/partials/scan_empty.html" %}
+  </div>
+</div>
+{% endblock %}

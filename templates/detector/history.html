@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load detector_extras %}
+
+{% block title %}Scan History{% endblock %}
+{% block page_title %}Scan History{% endblock %}
+{% block page_subtitle %}Every analyzed URL with its verdict, risk score, and timestamp.{% endblock %}
+
+{% block content %}
+<section class="card overflow-hidden">
+  <div class="px-5 py-3.5 border-b" style="border-color: var(--border);">
+    <form
+      hx-get="{% url 'detector:history' %}"
+      hx-target="#history-table"
+      hx-swap="outerHTML"
+      hx-trigger="input from:#hist-search delay:300ms, change from:.risk-filter"
+      hx-include=".risk-filter"
+      hx-push-url="true"
+      class="flex flex-col sm:flex-row gap-3 sm:items-center"
+    >
+      <div class="relative flex-1">
+        <span class="input-icon-leading">
+          {% include "detector/partials/icon.html" with name="magnifying-glass" class="h-3.5 w-3.5" %}
+        </span>
+        <input
+          id="hist-search"
+          type="search"
+          name="q"
+          value="{{ query }}"
+          class="input pl-9"
+          placeholder="Search URL"
+          autocomplete="off"
+          spellcheck="false"
+        />
+      </div>
+
+      <div class="inline-flex rounded-lg border p-0.5 text-[12px]" style="border-color: var(--border); background: var(--bg-subtle);">
+        {% for value, label in active_filter|filter_options %}
+          <label class="cursor-pointer">
+            <input type="radio" name="risk" value="{{ value }}" class="risk-filter sr-only" {% if active_filter == value %}checked{% endif %} />
+            <span class="px-3 py-1.5 rounded-md inline-block transition
+                         {% if active_filter == value %}font-medium{% else %}text-muted hover:text-[var(--fg)]{% endif %}"
+                  {% if active_filter == value %}style="background: var(--bg-elev); color: var(--fg); box-shadow: inset 0 0 0 1px var(--border);"{% endif %}>{{ label }}</span>
+          </label>
+        {% endfor %}
+      </div>
+    </form>
+  </div>
+
+  {% include "detector/partials/history_table.html" %}
+</section>
+{% endblock %}
